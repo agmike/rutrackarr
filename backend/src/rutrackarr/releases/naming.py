@@ -121,6 +121,19 @@ def names_title(t: ParsedTitle, query: str) -> bool:
     return False
 
 
+# A specials topic says so in one of its names ("Повелитель тайн: Спецвыпуск / Lord of
+# Mysteries Specials / … SP: Quarry"); "[TV+Special]" is a season that also has specials.
+_SPECIALS = re.compile(r"(?i:\bspecials?\b(?!\s+edition)|спецвыпуск|спешл|спецэпизод)|\bSP\b")
+
+
+def is_special(t: ParsedTitle) -> bool:
+    """A topic of specials only: which of Sonarr's season 0 episodes they are can't be told,
+    so it isn't offered for a series (a manual grab and import)."""
+    if any(k.upper() == "TV" for k in t.kinds):
+        return False
+    return any(_SPECIALS.search(n) for n in t.names)
+
+
 def is_absolute(t: ParsedTitle, section: Section) -> bool:
     """Long-running anime without seasons (One Piece 1156-1180): absolute episode numbers."""
     e = t.episodes

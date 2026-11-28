@@ -572,7 +572,9 @@ def test_season_marks():
 
     vids = [f"{S2_EP.format(n=n)}.mkv" for n in (1, 2)]
     assert season_marks(S2_FILES, 2, 1, 2) == {vids[0]: "S02E01", vids[1]: "S02E02"}
-    assert season_marks(S2_FILES, 1, 1, 2) == {}  # season 1: absolute = season numbering
+    # Season 1 too: "EP05.2025" is S20E25 to Sonarr (the year read as season and episode).
+    s1 = [f"LOTM/Guimi.Zhi.Zhu.EP{n:02d}.2025.1080p.WEB-DL.AAC2.0.x264-tG1R0.mkv" for n in (1, 2)]
+    assert season_marks(s1, 1, 1, 13) == {s1[0]: "S01E01", s1[1]: "S01E02"}
     assert season_marks(S2_FILES, None) == {}
     absolute = [f"Show - {n}.mkv" for n in (25, 26)]
     assert season_marks(absolute, 2, 25, 26) == {}  # Sonarr maps absolute numbers itself

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from rutrackarr.releases.language import LanguageVerdict, assess
-from rutrackarr.releases.naming import categories, is_absolute, is_movie, release_name
+from rutrackarr.releases.naming import categories, is_absolute, is_movie, is_special, release_name
 from rutrackarr.releases.sections import Catalogue, Section
 from rutrackarr.releases.title import Episodes, ParsedTitle, parse_title
 from rutrackarr.rutracker.client import RuTrackerClient
@@ -231,6 +231,8 @@ def _reject(req: Request, rel: Release, year: int | None) -> str | None:
         return "a film, Sonarr asked for a series"
     if req.kind == "movie" and not movie:
         return "a series, Radarr asked for a film"
+    if not movie and is_special(rel.title):
+        return "a specials topic: which of Sonarr's season 0 episodes they are can't be told"
     if req.cats and not set(req.cats) & set(rel.categories):
         return "not in the categories asked for"
     t = rel.title

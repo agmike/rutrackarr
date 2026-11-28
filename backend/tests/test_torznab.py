@@ -375,3 +375,30 @@ def test_guid_unique_per_release():
     guids = [_guid(topic, r, seen) for r in (pack, ep7, other)]
     assert guids[0] == topic and guids[1] == f"{topic}#e7"
     assert len(set(guids)) == 3
+
+
+LOTM_S1 = "Повелитель тайн / Guimi Zhi Zhu / Lord of Mysteries / LOTM [ONA] [13 из 13] [RUS(int), CHI+Sub] [2025, фэнтези, WEB-DL] [1080p]"
+LOTM_SP = "Повелитель тайн: Спецвыпуск / Guimi Zhi Zhu Specials / Lord of Mysteries Specials / Lord of Mysteries SP: Quarry [ONA] [3 из 3] [RUS(int), CHI+Sub] [2026, фэнтези, WEB-DL] [1080p]"
+
+
+def test_specials_recognised():
+    from rutrackarr.releases.naming import is_special
+
+    assert is_special(parse_title(LOTM_SP)) and not is_special(parse_title(LOTM_S1))
+    season = "Записки аптекаря (ТВ-1) / Kusuriya no Hitorigoto [TV+Special] [24+2 из 24+2] [2023, WEB-DL] [1080p]"
+    assert not is_special(parse_title(season))  # a season that also has specials
+    assert not is_special(parse_title("Film / Film Special Edition [2001, BDRip]"))
+
+
+def test_specials_topic_not_offered(api, net):  # noqa: F811
+    # No season in the title would make it S01; which of season 0's episodes it is can't be told.
+    rows = "".join(
+        [
+            pages.row(1, LOTM_S1, "Дунхуа и Эни", forum_id=1105),
+            pages.row(2, LOTM_SP, "Дунхуа и Эни", forum_id=1105),
+        ]
+    )
+    net.on("GET", "/forum/tracker.php", html(pages.search_page(rows)))
+    params = {"t": "tvsearch", "q": "Lord of Mysteries", "apikey": key(api)}
+    found = items(api.get("/torznab/api", params=params))
+    assert [i.findtext("guid")[-4:] for i in found] == ["?t=1"]

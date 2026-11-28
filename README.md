@@ -76,9 +76,12 @@ score low, or be rejected, on import. RuTrackarr can stand in front of your qBit
 Torrents grabbed from RuTrackarr then go through it: the topic is added to qBittorrent
 stopped, its video files get the release's language tags appended (`… OrigAudio RusSubs
 RTA-T1 -RuTracker.mkv`), and then it starts. Everything else is passed through unchanged.
-A later season's topic that numbers its files from 1 without saying the season
-(`Show II - 01.mkv`, which Sonarr would read as absolute episode 1, i.e. S01E01) also gets the
-episode as Sonarr numbers it, after the marker: `… -RuTracker S02E01.mkv`. Topic updates keep the
+A topic that numbers its files from 1 without saying the season also gets the episode as
+Sonarr numbers it, after the marker: `… -RuTracker S02E01.mkv` (a later season's
+`Show II - 01.mkv` Sonarr would read as absolute episode 1, a first season's
+`Show.EP05.2025.1080p.mkv` as S20E25). A topic of specials only (`… Спецвыпуск / … Specials`)
+isn't offered for a series: which of Sonarr's season 0 episodes they are can't be told, so
+specials are tracked by hand and imported with Sonarr's Manual Import. Topic updates keep the
 names files have on disk (matched from the new torrent's original names) and tag new files the
 same way.
 Each grab is its own download in Sonarr (several grabs of one topic share one torrent), and
