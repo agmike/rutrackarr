@@ -79,7 +79,9 @@ RTA-T1 -RuTracker.mkv`), and then it starts. Everything else is passed through u
 A topic that numbers its files from 1 without saying the season also gets the episode as
 Sonarr numbers it, after the marker: `… -RuTracker S02E01.mkv` (a later season's
 `Show II - 01.mkv` Sonarr would read as absolute episode 1, a first season's
-`Show.EP05.2025.1080p.mkv` as S20E25). A topic of specials only (`… Спецвыпуск / … Specials`)
+`Show.EP05.2025.1080p.mkv` as S20E25). A season-episode token Sonarr misreads is rewritten
+in the name itself: `Show S3EP12.mkv` (to Sonarr, the whole of season 3) becomes
+`Show S03E12 … -RuTracker.mkv`. A topic of specials only (`… Спецвыпуск / … Specials`)
 isn't offered for a series: which of Sonarr's season 0 episodes they are can't be told, so
 specials are tracked by hand and imported with Sonarr's Manual Import. Topic updates keep the
 names files have on disk (matched from the new torrent's original names) and tag new files the
@@ -91,6 +93,11 @@ torrent moves there once all its releases have (and back when a new release of i
 A second grab of the same episodes of a topic under another release name while the first is
 still queued (Sonarr's RSS sync and a search racing, each finding the series under a different
 title) is accepted but not listed, so Sonarr has one queue item and imports once.
+
+An anime topic's season is the anime entry (MyAnimeList, via the anime ID list) whose names
+it carries. Every season's topic carries the series' bare names (`Магическая битва (ТВ-2) /
+Jujutsu Kaisen / … / JJK 2nd Season`), so when only those match, the season the title states
+(`ТВ-2`) wins if the series has it.
 
 RuTracker series topics are usually whole seasons, growing as episodes come out. For a single-
 episode search RuTrackarr also offers the episode on its own (`Show S01E05 …`), when it can tell

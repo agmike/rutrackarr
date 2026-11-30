@@ -168,6 +168,39 @@ def test_match_prefers_more_names_then_stated_season():
     assert match(_ctx(s1, other={norm("Something Else")}), other).season is None
 
 
+def test_stated_season_wins_over_bare_series_names():
+    # Every JJK topic carries "Магическая битва / Jujutsu Kaisen": the first season's names.
+    s1 = _entry(1, "Магическая битва", "Jujutsu Kaisen")
+    s2 = _entry(2, "Магическая битва 2", "Jujutsu Kaisen 2nd Season")
+    s3 = _entry(
+        3, "Магическая битва: Смертельная миграция", "Jujutsu Kaisen: Shimetsu Kaiyuu - Zenpen"
+    )
+    ctx = _ctx(s1, s2, s3)
+    tv2 = parse_title(
+        "Магическая битва (ТВ-2) / Jujutsu Kaisen / Sorcery Fight / JJK 2nd Season [TV] [23 из 23] [RUS(int), JAP+Sub] [2023, приключения, фэнтези, BDRip] [1080p]"
+    )
+    assert match(ctx, tv2).season == 2
+    tv1 = parse_title(
+        "Магическая битва (ТВ-1) / Jujutsu Kaisen / Sorcery Fight / JJK [TV] [24 из 24] [RUS(int), JAP+Sub] [2020, приключения, фэнтези, BDRip] [1080p]"
+    )
+    assert match(ctx, tv1).season == 1
+    tv3 = parse_title(
+        "Магическая битва: Смертельная миграция (ТВ-3, часть 1) / Jujutsu Kaisen: Shimetsu Kaiyuu - Zenpen / JJK 3rd Season [TV] [12 из 12] [RUS(int), JAP+Sub] [2026, BDRemux] [1080p]"
+    )
+    assert match(ctx, tv3).season == 3
+    # A season the series doesn't have (TVDB keeps it all in one): the names decide.
+    assert match(_ctx(s1), tv2).season == 1
+
+
+def test_stated_season_does_not_override_a_specific_name():
+    # TVDB keeps both cours in season 1; RuTracker calls the second one "ТВ-2".
+    part1 = _entry(1, "Шоу", "Show")
+    part2 = _entry(1, "Шоу: Часть 2", "Show Part 2", offset=12)
+    s2 = _entry(2, "Шоу 2", "Show 2nd Season")
+    t = parse_title("Шоу (ТВ-2) / Show Part 2 [TV] [12 из 12] [JAP+Sub] [2024, WEB-DL] [1080p]")
+    assert match(_ctx(part1, part2, s2), t).season == 1  # not "ТВ-2" → season 2
+
+
 def test_episode_offset_for_split_cours():
     part2 = _entry(1, "Show Part 2", offset=12)
     t = parse_title("Шоу / Show Part 2 [TV] [1-6 из 12] [JAP+Sub] [2024, WEB-DL] [1080p]")

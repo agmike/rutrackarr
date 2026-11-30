@@ -567,6 +567,28 @@ def test_naming_marks_and_forward_matching():
     assert renamed_from(o2, tagged(o2, TAG)) and untagged(tagged(o2, TAG)) == "Show/Show S02E01.mkv"
 
 
+def test_season_ep_token_rewritten_for_sonarr():
+    # Sonarr reads "S3EP12" as the whole of season 3 (checked against its parse API), so the
+    # file is refused as a season pack; "S03E12" it reads as the episode.
+    from rutrackarr.releases.episodes import season_marks
+    from rutrackarr.releases.naming import renamed_from, sonarr_numbering, tagged, untagged
+
+    o = "JJK 3 Part 1 (BDRemux)/[SonicMaster] Jujutsu Kaisen S3EP12 (BDRemux 1920x1080 AVC).mkv"
+    t = tagged(o, TAG)
+    assert t == (
+        "JJK 3 Part 1 (BDRemux)/[SonicMaster] Jujutsu Kaisen S03E12 (BDRemux 1920x1080 AVC)"
+        " OrigAudio RusSoftSubs RTA-T1 -RuTracker.mkv"
+    )
+    assert tagged(t, TAG) == t and renamed_from(o, t)
+    # Files renamed before the rewrite kept "S3EP12": still the same file.
+    assert renamed_from(o, o.replace(".mkv", f" {TAG}.mkv"))
+    assert not renamed_from(o.replace("S3EP12", "S3EP11"), t)
+    # Already "SxxEyy" once rewritten: no episode mark needed.
+    assert season_marks([untagged(t)], 3, 12, 12) == {}
+    assert sonarr_numbering("Show s1ep5 x") == "Show S01E05 x"
+    assert sonarr_numbering("Show S01E05 EP.05") == "Show S01E05 EP.05"  # nothing to rewrite
+
+
 def test_season_marks():
     from rutrackarr.releases.episodes import season_marks
 

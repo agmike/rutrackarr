@@ -4,7 +4,9 @@ Anime: the anime ID list maps the TVDB id to MyAnimeList entries (= Shikimori id
 its TVDB season and episode offset. Shikimori gives every name of each entry (Russian, romaji,
 English, synonyms, Japanese) — the names RuTracker titles use. A topic belongs to the entry
 whose names it shares; that entry's TVDB season is the topic's season, whatever the topic
-title says (or doesn't). Releases are named after Sonarr's own title of the series.
+title says (or doesn't) — unless only the series' bare names matched (every season's topic
+carries them) and the title states a season the series has ("(ТВ-2)"). Releases are named
+after Sonarr's own title of the series.
 
 Not anime (or not in the list): Sonarr's title and alternate titles are searched and matched.
 """
@@ -186,7 +188,8 @@ def match(ctx: SeriesContext, t: ParsedTitle) -> Match | None:
     Entries are ranked by: how many of the topic's names equal one of the entry's names; then
     whether the topic states that entry's season; then how many names only share the part
     before a subtitle ("Kyouran Reijou Nia Liston: <long subtitle>" — at least two words, so a
-    bare "Frieren" doesn't count).
+    bare "Frieren" doesn't count). A topic that matched by the first season's (bare) names only
+    and states another season the series has is that season.
     """
     names = [n for n in t.names if n]
     best: tuple[tuple[int, int, int], Entry] | None = None
@@ -199,12 +202,35 @@ def match(ctx: SeriesContext, t: ParsedTitle) -> Match | None:
         rank = (exact, stated, heads)
         if best is None or rank > best[0]:
             best = (rank, entry)
+    if best and t.season is not None and best[1].season != t.season:
+        # "Магическая битва (ТВ-2) / Jujutsu Kaisen / … / JJK 2nd Season": RuTracker titles
+        # carry the series' bare names in every season, and those are the first season's names.
+        # Matched by those alone, the season the title states wins when the series has it.
+        stated = [e for e in ctx.entries if e.season == t.season]
+        if stated and _base_names_only(names, ctx.entries):
+            best = (best[0], max(stated, key=lambda e: (_hits(names, e), -e.offset)))
     if best:
         e = best[1]
         return Match(e.season, e.offset, e.mal_id)
     if any(norm(n) in ctx.other_names or _head(n) in ctx.other_names for n in names):
         return Match(None, 0, None)  # this series, season from the title as usual
     return None
+
+
+def _hits(names: list[str], entry: Entry) -> tuple[int, int]:
+    exact = sum(1 for n in names if norm(n) in entry.names)
+    return exact, sum(1 for n in names if norm(n) not in entry.names and _shares_head(n, entry))
+
+
+def _base_names_only(names: list[str], entries: list[Entry]) -> bool:
+    """Every name of the topic that matched any entry is also a name of the series' first entry
+    (its first season: the bare series names), so nothing specific to an entry matched."""
+    seasons = [e for e in entries if e.season is not None and e.season >= 1]
+    if not seasons:
+        return False
+    first = min(seasons, key=lambda e: (e.season or 0, e.offset))
+    hit = [n for n in names if any(norm(n) in e.names or _shares_head(n, e) for e in entries)]
+    return all(norm(n) in first.names or _head(n) in first.heads for n in hit)
 
 
 def _shares_head(name: str, entry: Entry) -> bool:

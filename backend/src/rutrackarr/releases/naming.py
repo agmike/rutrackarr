@@ -261,14 +261,25 @@ def file_tag(release: str) -> str:
 _TAGGED = re.compile(r"^(?P<base>.*) -RuTracker(?: S\d{2,3}E\d{2,4})?$")
 
 
+# "Show S3EP12": Sonarr reads "S3" as the whole season 3 and ignores the rest (a mark after the
+# marker included), so the file is refused as a season pack. "S03E12" it reads as the episode.
+_SEASON_EP = re.compile(r"(?i)\bS(\d{1,2})[ ._-]?EP\.?(\d{1,4})(?![0-9])")
+
+
+def sonarr_numbering(stem: str) -> str:
+    """ "Show S3EP12 (BD)" → "Show S03E12 (BD)": a season-episode token Sonarr misreads,
+    rewritten the way it reads it."""
+    return _SEASON_EP.sub(lambda m: f"S{int(m[1]):02d}E{int(m[2]):02d}", stem)
+
+
 def tagged(path: str, tag: str, mark: str | None = None) -> str:
     """ "Show/Ep 01.mkv" → "Show/Ep 01 <tag>.mkv", with `mark` "Show/Ep 01 <tag> S02E01.mkv"
-    (video files only, at most once)."""
+    (video files only, at most once). "S3EP12" in the name becomes "S03E12"."""
     head, sep, name = path.rpartition("/")
     stem, dot, ext = name.rpartition(".")
     if not dot or f".{ext.lower()}" not in VIDEO_EXTS or _TAGGED.match(stem):
         return path
-    return f"{head}{sep}{stem} {tag}{f' {mark}' if mark else ''}.{ext}"
+    return f"{head}{sep}{sonarr_numbering(stem)} {tag}{f' {mark}' if mark else ''}.{ext}"
 
 
 def with_mark(path: str, mark: str) -> str:
@@ -284,7 +295,8 @@ def with_mark(path: str, mark: str) -> str:
 
 def untagged(path: str) -> str:
     """The file name before RuTrackarr tagged it: "Show/Ep 01 OrigAudio RusSubs RTA-T1
-    -RuTracker S02E01.mkv" → "Show/Ep 01.mkv" (whatever tokens the tag had). Approximate when
+    -RuTracker S02E01.mkv" → "Show/Ep 01.mkv" (whatever tokens the tag had; "S3EP12" stays
+    "S03E12", as `tagged` rewrote it). Approximate when
     the original name itself ended in a tag-like word — compare with `renamed_from` instead
     where it matters."""
     head, sep, name = path.rpartition("/")
@@ -301,7 +313,8 @@ def untagged(path: str) -> str:
 def renamed_from(original: str, name: str) -> bool:
     """`name` is the file `original` (a name from the .torrent) as RuTrackarr may have renamed
     it: unchanged, or with tag tokens (whichever tag it got back then), the marker and an episode
-    mark appended. Compared forwards from the original, so it's exact."""
+    mark appended, "S3EP12" maybe rewritten "S03E12". Compared forwards from the original, so
+    it's exact."""
     if name == original:
         return True
     ohead, _, oname = original.rpartition("/")
@@ -310,7 +323,12 @@ def renamed_from(original: str, name: str) -> bool:
         return False
     ostem, odot, oext = oname.rpartition(".")
     nstem, ndot, next_ = nname.rpartition(".")
-    if not (odot and ndot) or oext != next_ or not nstem.startswith(f"{ostem} "):
+    if not (odot and ndot) or oext != next_:
         return False
-    m = re.fullmatch(r"((?:\S+ )*)-RuTracker(?: S\d{2,3}E\d{2,4})?", nstem[len(ostem) + 1 :])
-    return m is not None and all(_FILE_TOKENS.fullmatch(w) for w in m.group(1).split())
+    for base in dict.fromkeys((ostem, sonarr_numbering(ostem))):  # older renames kept "S3EP12"
+        if not nstem.startswith(f"{base} "):
+            continue
+        m = re.fullmatch(r"((?:\S+ )*)-RuTracker(?: S\d{2,3}E\d{2,4})?", nstem[len(base) + 1 :])
+        if m is not None and all(_FILE_TOKENS.fullmatch(w) for w in m.group(1).split()):
+            return True
+    return False
