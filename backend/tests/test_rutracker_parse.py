@@ -1,5 +1,5 @@
 from rutrackarr.rutracker import parse
-from rutrackarr.rutracker.client import search_term
+from rutrackarr.rutracker.client import MAX_TERM, search_term
 from rutrackarr.rutracker.parse import PageKind
 from tests.fixtures import pages
 
@@ -7,6 +7,18 @@ from tests.fixtures import pages
 def test_search_term_wildcards():
     assert search_term("Re:Zero — Жизнь с нуля!") == "Re%Zero%Жизнь%с%нуля"
     assert search_term("  ") == ""
+
+
+def test_search_term_long_title_cut_at_a_word():
+    # RuTracker finds nothing for this whole title (105 characters as a term).
+    title = (
+        "Я очнулся будучи пилотом сильнейшего космического корабля, "
+        "а потому решил стать межгалактическим наёмником"
+    )
+    term = search_term(title)
+    assert term == "Я%очнулся%будучи%пилотом%сильнейшего%космического%корабля%а%потому%решил%стать"
+    assert len(term) <= MAX_TERM
+    assert search_term("x" * 120) == "x" * MAX_TERM  # one long word: cut as it is
 
 
 def test_search_rows():

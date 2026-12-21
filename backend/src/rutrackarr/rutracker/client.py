@@ -32,9 +32,19 @@ class LoginResult:
     captcha_id: str | None = None
 
 
+# RuTracker finds nothing at all for a longer search term (91 characters found the topic, 101
+# found nothing), so a long title is cut to its first words: still a prefix of the title.
+MAX_TERM = 90
+
+
 def search_term(query: str) -> str:
-    """RuTracker search: anything that isn't a letter/digit becomes the % wildcard."""
-    return re.sub(r"[^0-9A-Za-zА-Яа-яЁё]+", "%", query.strip()).strip("%")
+    """RuTracker search: anything that isn't a letter/digit becomes the % wildcard; a term
+    longer than MAX_TERM is cut after its last whole word that fits."""
+    term = re.sub(r"[^0-9A-Za-zА-Яа-яЁё]+", "%", query.strip()).strip("%")
+    if len(term) <= MAX_TERM:
+        return term
+    cut = term.rfind("%", 0, MAX_TERM + 1)
+    return term[:cut] if cut > 0 else term[:MAX_TERM]
 
 
 class RuTrackerClient:
